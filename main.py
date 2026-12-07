@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+import os
 
 # LEITURA E INSPEÇÃO DE DADOS
 
@@ -58,7 +59,71 @@ def inspecao_inicial(df):
         print(f"O df contem {duplicados} dados repetidos. É preciso eliminar os duplicados (conservar só um desses registros).")
 
 
-
-
+###########################################################################
 df_original = ler_dataset(dataset)
 inspecao_inicial(df_original)
+###########################################################################
+
+# GRÁFICOS EDA
+
+# GUARDAR GRÁFICOS
+def guardar_mostrar_grafico(fig, nome_grafico):
+    pasta = 'saidas/graficos/'
+    os.makedirs(pasta, exist_ok=True)
+    plt.savefig(pasta + nome_grafico, dpi=300, bbox_inches='tight')
+    plt.show()
+
+
+def graficos_eda():
+    sns.set_theme(style='whitegrid')
+    sns.set_palette('viridis')
+
+    fig, ax = plt.subplots(1,3, figsize=(12,4))
+
+    # HeartDiseaseorAttack: Barras
+    count_heart_disease_attack = df_original['HeartDiseaseorAttack'].value_counts().reset_index()
+    count_heart_disease_attack.columns = ['HeartDiseaseorAttack', 'count']
+    sns.barplot(
+        data=count_heart_disease_attack,
+        x='HeartDiseaseorAttack',
+        y='count',
+        hue='HeartDiseaseorAttack',
+        legend=False,
+        ax=ax[0]
+        )
+    ax[0].set_title("Heart Disease or Attack Count")
+    for container in ax[0].containers:
+        ax[0].bar_label(container, fmt='%d', padding=3, label_type='center', color='white')
+
+    # BMI: Distribuicao
+    sns.boxplot(
+        data=df_original,
+        y='BMI',
+        ax=ax[1]
+    )
+    ax[1].set_title('Distribuição de BMI')
+    ax[1].set_ylabel('BMI (kg/m²)')
+
+    # Age: Barras
+    count_idade = df_original['Age'].value_counts().sort_index().reset_index()
+    count_idade.columns = ['Age', 'count']
+    count_idade['Age'] = count_idade['Age'].astype(int).astype(str)
+    sns.barplot(
+        data=count_idade,
+        x='Age',
+        y='count',
+        hue='Age',
+        legend=False,
+        ax=ax[2]
+        )
+    ax[2].set_title("Age Count")
+
+    plt.tight_layout()
+    
+    guardar_mostrar_grafico(fig, 'graficos_eda')
+
+# print(count_idade)
+
+##########################################################################
+graficos_eda()
+##########################################################################
