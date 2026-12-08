@@ -93,14 +93,14 @@ def guardar_mostrar_grafico(fig, nome_grafico):
     plt.show()
 
 
-def graficos_eda():
+def graficos_eda(df):
     sns.set_theme(style='whitegrid')
     sns.set_palette('viridis')
 
     fig, ax = plt.subplots(1,3, figsize=(12,4))
 
     # HeartDiseaseorAttack: Barras
-    count_heart_disease_attack = df_original['HeartDiseaseorAttack'].value_counts().reset_index()
+    count_heart_disease_attack = df['HeartDiseaseorAttack'].value_counts().reset_index()
     count_heart_disease_attack.columns = ['HeartDiseaseorAttack', 'count']
     sns.barplot(
         data=count_heart_disease_attack,
@@ -116,7 +116,7 @@ def graficos_eda():
 
     # BMI: Distribuicao
     sns.boxplot(
-        data=df_original,
+        data=df,
         y='BMI',
         ax=ax[1]
     )
@@ -124,7 +124,7 @@ def graficos_eda():
     ax[1].set_ylabel('BMI (kg/m²)')
 
     # Age: Barras
-    count_idade = df_original['Age'].value_counts().sort_index().reset_index()
+    count_idade = df['Age'].value_counts().sort_index().reset_index()
     count_idade.columns = ['Age', 'count']
     count_idade['Age'] = count_idade['Age'].astype(int).astype(str)
     sns.barplot(
@@ -143,38 +143,77 @@ def graficos_eda():
 
 # print(count_idade)
 
+
 ##########################################################################
-df_original = ler_dataset(dataset)
-inspecao_inicial(df_original)
-graficos_eda()
+# LIMPEZA E TRATAMENTO DE DADOS
 ##########################################################################
 
-# LIMPEZA E TRATAMENTO DE DADOS
 
 ## NULOS
 ### Serão imputados como NaN durante o split
 
-## DUPLICADOS
+
+class Limpeza():
+    def __init__(self, dados):
+        self.dados = dados.copy()
+        self.registro = []
+
+    def registrar(self, passo, antes, depois):
+        self.registro.append({'passo': passo, 'antes': antes, 'depois': depois})
+
+    def relatorio(self):
+        return pd.DataFrame(self.registro)
+
+class TratadorDados(Limpeza):
+
+    ## DUPLICADOS
+    ### Remoção de duplicados exatos
+    def remover_duplicados(self):
+        antes = len(self.dados)
+        self.dados = self.dados.drop_duplicates(keep='first')
+        self.registrar("Remoção de duplicados exatos", antes, len(self.dados))
+        return self
+
+    ## VALORES FORA DO DOMINIO
+    ### BMI: manter os dados clinicamente plausíveis (12-98).
+    ### Age: 99 é utilizado como Não resposta, ou seja, será tratado como NaN.
+    ### HighBP: so pode conter valor 0 e 1. Valor 9 será trocado por NaN.
+
+    def conversao_fora_dominio_para_nan(self):
+        # BMI fora de [12, 98] (-5, 160) -> np.nan
+        antes_bmi = int(self.dados['BMI'].isna().sum()) # Quantidade de NaN antes da conversao
+        self.dados.loc[(self.dados['BMI'] < 12) | (self.dados['BMI'] > 98), 'BMI'] = np.nan # Localizar os dados que sejam menores a 12 ou maiores a 98 dentro da col 'BMI' e preencher NaN
+        self.registrar("BMI fora de [12, 98] --> NaN", antes_bmi, int(self.dados['BMI'].isna().sum()))
+
+        # Age fora de [1, 13] (99) -> np.nan
+        antes_age = int(self.dados['Age'].isna().sum()) # Quantidade de NaN antes da conversao
+        self.dados.loc[~self.dados['Age'].isin(range(1,14)), 'Age'] = np.nan # Localizar os dados que nao (~) estejam entre 1-14 dentro da col 'Age' e preencher NaN
+        self.registrar("Age fora de [1, 13] --> NaN", antes_age, int(self.dados['Age'].isna().sum()))
+
+        # HighBP fora de [0, 1] (9) -> np.nan
+        antes_hbp = int(self.dados['HighBP'].isna().sum())
+        self.dados.loc[~self.dados['HighBP'].isin([0,1]), 'HighBP'] = np.nan
+        self.registrar("HighBP fora de [0, 1] --> NaN", antes_hbp, int(self.dados['HighBP'].isna().sum()))
+
+        return self
+
+    ## DECISAO SOBRE id_registro_didatico
+    ### Será eliminado já que "é artificial e não identifica uma pessoa real" pode atrapalhar a predição
+    def remover_coluna(self):
+        antes = self.dados.shape[1] # Quantidade de colunas
+        if 'id_registro_didatico' in self.dados.columns:
+            self.dados = self.dados.drop(columns=['id_registro_didatico'])
+        self.registrar("Remoção de coluna 'id_registro_didatico'", antes, self.dados.shape[1])
+        
+        return self
 
 
-# class Limpeza():
-#     def __init__(self, dados):
-#         self.dados = dados.copy()
-#         self.registro = []
-
-#     def registrar(self, passo, antes, depois):
-#         self.registro.append({'passo': passo, 'antes': antes, 'depois': depois})
-
-#     def relatorio(self):
-#         return pd.DataFrame(self.registro)
-
-# limpeza = Limpeza()
-
-# class TratadorAusentes(Limpeza):
-    
-#     def converter_tokens(self, tokens):
-#         antes = int(self.dados.isna().sum().sum())
-#         self.dados = self.dados.replace(self.tokens, np.nan)
-#         self.registrar(f"Dados {tokens} --> NaN", antes, int(self.dados.isna().sum().sum()))
-
-# limpeza = TratadorAusentes(limpeza.dados)
+#############################################################
+df_original = ler_dataset(dataset)
+inspecao_inicial(df_original)
+graficos_eda(df_original)
+tratador_dados = TratadorDados(df_original)
+tratador_dados.remover_duplicados().conversao_fora_dominio_para_nan().remover_coluna() # Aplicar todos os metodos de limpeza pre split
+df_pre_split = tratador_dados.dados # Guardar apenas o df (self.dados da classe TratadorDados)
+print(tratador_dados.relatorio()) # Funcao herdada da classe Limpeza
+#############################################################

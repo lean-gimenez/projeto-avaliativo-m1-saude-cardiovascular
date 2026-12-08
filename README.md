@@ -22,7 +22,7 @@ max      160.0      30.0      30.0
 ### Decisões sobre os nulos
 Deixar eles como NaN para depois imputa-los no split.
 Valores BMI costumam estar entre 12 e 92. Mudar valores fora desse rango para NaN antes do split.
-Fonte para determinar os valores min-max do BMI (12-98): https://www.kaggle.com/datasets/alexteboul/heart-disease-health-indicators-dataset coluna BMI
+Fonte para determinar os valores min-max do BMI (12-98): https://www.kaggle.com/datasets/alexteboul/heart-disease-health-indicators-dataset (coluna BMI)
 
 
 ## 1.2 DUPLICADOS
@@ -30,8 +30,9 @@ O df contem 1200 dados repetidos. É preciso eliminar os duplicados (conservar s
 ### Decisões sobre os dupicados
 Eliminar os registros exatamente iguais (= 1200 registros) com drop_duplicates(keep='first') antes do split.
 
-## GRÁFICOS INICIAIS e DECISÕES
+## 1.3 GRÁFICOS INICIAIS e DECISÕES
 Criação de tres gráficos:
+
 * Barras para Heart Disease or Attack (Variável Alvo)
     Valores dentro do domínio indicado pelas anotações (0 e 1), porem quantidade de 0 é extremamente maior do que 1. 
     ### Decisão
@@ -41,7 +42,7 @@ Criação de tres gráficos:
     Tem muitos outliers que serão transformados a NaN para não perder os valores das outras colunas.
     Valores min e max dos bigodes: 14 e 41.
     ### Decisão
-    Optou por se manter os dados clinicamente plausíveis (12-98), porém alguns deles sejam outliers.
+    Optou-se por manter os dados clinicamente plausíveis (12-98), porém alguns deles sejam outliers.
 
 * Barras para Age
     Segundo as anotações, a coluna Age tem valores de 1 a 13 (faixas etarias). 
@@ -49,7 +50,7 @@ Criação de tres gráficos:
     ### Decisão
     99 é utilizado como Não resposta, ou seja, será tratado como NaN.
 
-## 1.3 OUTROS VALORES ERRADOS
+## 1.4 OUTROS VALORES ERRADOS
 
 ### HighBP
 0.0    145139
@@ -57,7 +58,7 @@ Criação de tres gráficos:
 9.0       652
 * So pode conter valor 0 e 1. Valor 9 será trocado por NaN.
 
-## 1.4 Tipos de dados
+## 1.5 Tipos de dados
 Todos os dados float, deveriam ser int. Serão modificados no split.
 
 
