@@ -1,12 +1,15 @@
 # projeto-avaliativo-m1-saudecardiovascular
-Pipeline em Python (POO) para leitura, inspeção, limpeza, validação e divição (treino/teste) de dados de saúde cardiovascular, e documentação de decisões.
+Pipeline em Python (POO) para leitura, inspeção, limpeza, validação e divisão (treino/teste) de dados de saúde cardiovascular, e documentação de decisões.
 
 # Dataset
+Dataset_indicadores_cardiovasculares.csv
+Pesquisa telefônica BRFSS 2015, Estados Unidos.
+O dataframe contem 254880 filas e 23 colunas.
 
 
-# ETAPA 1: INSPEÇÃO
+# 1. INSPEÇÃO
 
-## Nulos
+## 1.1 NULOS
 ### Quantidade de nulos por coluna (>0)
 BMI         5025
 MentHlth     804
@@ -22,7 +25,7 @@ Valores BMI costumam estar entre 12 e 92. Mudar valores fora desse rango para Na
 Fonte para determinar os valores min-max do BMI (12-98): https://www.kaggle.com/datasets/alexteboul/heart-disease-health-indicators-dataset coluna BMI
 
 
-## DUPLICADOS
+## 1.2 DUPLICADOS
 O df contem 1200 dados repetidos. É preciso eliminar os duplicados (conservar só um desses registros).
 ### Decisões sobre os dupicados
 Eliminar os registros exatamente iguais (= 1200 registros) com drop_duplicates(keep='first') antes do split.
@@ -46,6 +49,16 @@ Criação de tres gráficos:
     ### Decisão
     99 é utilizado como Não resposta, ou seja, será tratado como NaN.
 
+## 1.3 OUTROS VALORES ERRADOS
+
+### HighBP
+0.0    145139
+1.0    109089
+9.0       652
+* So pode conter valor 0 e 1. Valor 9 será trocado por NaN.
+
+## 1.4 Tipos de dados
+Todos os dados float, deveriam ser int. Serão modificados no split.
 
 
 # BRANCHES
