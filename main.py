@@ -145,13 +145,12 @@ def graficos_eda(df):
 
 
 ##########################################################################
-# LIMPEZA E TRATAMENTO DE DADOS
+# LIMPEZA E TRATAMENTO DE DADOS + VALIDAÇÃO, PADRONIZAÇÃO E TRANSFORMAÇÕES DOS DADOS
 ##########################################################################
 
 
 ## NULOS
 ### Serão imputados como NaN durante o split
-
 
 class Limpeza():
     def __init__(self, dados):
@@ -207,13 +206,115 @@ class TratadorDados(Limpeza):
         
         return self
 
+    
+    ## VALIDAR DADOS    
+    def validar_dados(self, df=None):
+        if df is None:
+            df = self.dados
+
+        dominios = {
+            'HeartDiseaseorAttack': [0,1],
+            'HighBP': [0,1],
+            'HighChol': [0,1],
+            'CholCheck': [0,1],
+            'BMI': (12,98), # tupla
+            'Smoker': [0,1],
+            'Stroke': [0,1],
+            'Diabetes': [0,1,2],
+            'PhysActivity': [0,1],
+            'Fruits': [0,1],
+            'Veggies': [0,1],
+            'HvyAlcoholConsump': [0,1],
+            'AnyHealthcare': [0,1],
+            'NoDocbcCost': [0,1],
+            'GenHlth': [1,2,3,4,5],
+            'MentHlth': list(range(0,31)),
+            'PhysHlth': list(range(0,31)),
+            'DiffWalk': [0,1],
+            'Sex': [0,1],
+            'Age': list(range(1,14)),
+            'Education': list(range(1,7)),
+            'Income': list(range(1,9))
+        }
+
+        erros_totais = 0
+
+        for col, validos in dominios.items():
+            if col in df.columns:
+                col_sem_nan = df[col].dropna() # remover NaN para medir os dados validos
+
+                if isinstance(validos, tuple): # se o valor "validos" for uma tupla (no caso de BMI)
+                    min_val, max_val = validos
+                    invalidos = int(((col_sem_nan < min_val) | (col_sem_nan > max_val)).sum()) # e necessario indicar int()?
+                else:
+                    invalidos = int((~col_sem_nan.isin(validos)).sum()) # e necessario indicar int()?
+
+                if invalidos > 0:
+                    erros_totais += invalidos
+                    print(f"A coluna {col} tem {invalidos} dados invalidos")
+                    self.registrar(f"Validação falhou em {col}", invalidos, 0)
+
+        if erros_totais == 0:
+            self.registrar(f"Validação de categorias", 0, 0)
+
+        return self
+
+    ## CRIAR COLUNA DERIVADA (executar post-split depois de imputar NaN)
+    def coluna_derivada(self, df):
+        df_out = df.copy()
+        antes_cols = df_out.shape[1] # Quant de colunas antes de criar a nova
+        df_out["TotalDiasSaudeRuim"] = df_out["MentHlth"] + df_out["PhysHlth"]
+        self.registrar("Coluna derivada TotalDiasSaudeRuim", antes_cols, df_out.shape[1])
+        return df_out
+
+    ## PADRONIZAR TIPOS PARA INT64 (executar post-split depois de imputar NaN)
+    def padronizar_int64(self, df):
+        df_out = df.copy()
+        antes_tipos = f"float: {(df_out.dtypes == 'float64').sum()}, int: {(df_out.dtypes == 'int64').sum()}"
+        for col in df_out.columns:
+            try:
+                if col == 'BMI':
+                    df_out[col] = df_out[col].astype("float64")
+                else:
+                    df_out[col] = df_out[col].astype("int64")
+            except Exception as e:
+                self.registrar(
+                    f"Falha de conversão de tipo em '{col}': {e}", # mostrar erro (excepcao)
+                    str(df_out[col].dtype), # tipo original
+                    "Não convertido"
+                    )
+                
+        self.registrar(
+            f"Padronização de tipos", 
+            antes_tipos,
+            f"float: {(df_out.dtypes == 'float64').sum()}, int: {(df_out.dtypes == 'int64').sum()}"
+            )
+
+        return df_out
+
+
+
+
 
 #############################################################
+# Carregar dataset como df
 df_original = ler_dataset(dataset)
+
+# Inspecao inicial
 inspecao_inicial(df_original)
 graficos_eda(df_original)
+
+# Limpeza e tratamento
 tratador_dados = TratadorDados(df_original)
-tratador_dados.remover_duplicados().conversao_fora_dominio_para_nan().remover_coluna() # Aplicar todos os metodos de limpeza pre split
+(
+    tratador_dados # Aplicar todos os metodos de limpeza pre split
+    .remover_duplicados() 
+    .conversao_fora_dominio_para_nan()
+    .remover_coluna()
+    .validar_dados()
+)
+
 df_pre_split = tratador_dados.dados # Guardar apenas o df (self.dados da classe TratadorDados)
+
 print(tratador_dados.relatorio()) # Funcao herdada da classe Limpeza
 #############################################################
