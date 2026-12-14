@@ -1,10 +1,19 @@
-# projeto-avaliativo-m1-saudecardiovascular
-Pipeline em Python (POO) para leitura, inspeção, limpeza, validação e divisão (treino/teste) de dados de saúde cardiovascular, e documentação de decisões.
+# PROJETO AVALIATIVO M1 SAUDE CARDIOVASCULAR 
+* Nome do projeto no GitHub: `projeto-avaliativo-m1-saudecardiovascular`
+* Link ao repo no github: 
+* Descrição: Pipeline em Python (POO) para leitura, inspeção, limpeza, validação, divisão treino/teste, treinamento de um modelo preditivo supervisionado e avaliação dos resultados sobre a saúde cardiovascular de pacientes. Documentação de decisões.
+
 
 # Dataset
 Dataset_indicadores_cardiovasculares.csv
 Pesquisa telefônica BRFSS 2015, Estados Unidos.
 O dataframe contem 254880 filas e 23 colunas.
+
+
+# 0. OBJETIVO DO PROJETO
+
+* Identificar a variável `HeartDiseaseorAttack` como alvo (valor 0 = ausência de risco de doença cardíaca, valor 1 = relato de doença coronariana ou infarto).
+* Treinar um modelo para classificar pacientes com e sem risco de sofrer uma doença cardíaca segundo os dados preenchidos por eles.
 
 
 # 1. INSPEÇÃO
@@ -60,6 +69,47 @@ Criação de tres gráficos:
 
 ## 1.5 Tipos de dados
 Todos os dados float, deveriam ser int. Serão modificados no split.
+
+
+# 2. LIMPEZA e PADRONIZAÇÃO
+
+## Relatório de limpeza
+                                      passo   antes  depois
+0              Remoção de duplicados exatos  254880  253680
+1              BMI fora de [12, 98] --> NaN    5000    5700
+2               Age fora de [1, 13] --> NaN       0     400
+3             HighBP fora de [0, 1] --> NaN       0     650
+4  Remoção de coluna 'id_registro_didatico'      23      22
+5                   Validação de categorias       0       0
+
+## 2.1 DUPLICADOS
+De 254880 dados, foram removidos 1200, ficando apenas 253680.
+
+## 2.2 CONVERSÃO PARA NaN
+Os dados fora do dominio de algumas colunas foram trocados por NaN.
+Domínio de BMI = [12, 98] - 700 dados foram trocados por NaN (de 5000 NaN para 5700 NaN)
+Domínio de Age = [1, 13] - 400 dados foram trocados por NaN (de 0 NaN para 400 NaN)
+Domínio de HighBP = [0, 1] - 650 dados foram trocados por NaN (de 0 NaN para 650 NaN)
+
+## 2.3 EXCLUSÃO DA COLUNA id_registro_didatico
+For eliminada por não conter informação relevante para a predição.
+Então tem uma coluna menos: de 23 a 22.
+
+## 2.4 VALIDAÇÃO
+Os tipos de dados foram validados dentro dos domínios de cada coluna indicados pelas Anotações.
+Antes do split, todos os dados estão certos.
+
+
+# 3. TREINO-TESTE
+
+## 3.1 DIVISÃO DO DF
+O df foi dividido em *X* (= treino) e *y* (= teste).
+
+
+## 3.X ESCALAR/PADRONIZAR
+* Os dados foram escalados com StandardScaler para colunas de até 13 valores únicos.
+* A coluna BMI foi padronizada com RobustScaler por conter outliers (StandardScaler é muito sensível aos outliers e poderia estragar as métricas e predição).
+* As colunas binarias não foram padronizadas por já conter valores 0 e 1.
 
 
 # BRANCHES

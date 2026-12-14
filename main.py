@@ -3,6 +3,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import os
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, RobustScaler
 
 # LEITURA E INSPEÇÃO DE DADOS
 
@@ -145,7 +147,8 @@ def graficos_eda(df):
 
 
 ##########################################################################
-# LIMPEZA E TRATAMENTO DE DADOS + VALIDAÇÃO, PADRONIZAÇÃO E TRANSFORMAÇÕES DOS DADOS
+# LIMPEZA E TRATAMENTO DE DADOS
+# VALIDAÇÃO, PADRONIZAÇÃO E TRANSFORMAÇÕES DOS DADOS
 ##########################################################################
 
 
@@ -180,29 +183,29 @@ class TratadorDados(Limpeza):
 
     def conversao_fora_dominio_para_nan(self):
         # BMI fora de [12, 98] (-5, 160) -> np.nan
-        antes_bmi = int(self.dados['BMI'].isna().sum()) # Quantidade de NaN antes da conversao
+        antes_bmi = f"{int(self.dados['BMI'].isna().sum())} NaN" # Quantidade de NaN antes da conversao
         self.dados.loc[(self.dados['BMI'] < 12) | (self.dados['BMI'] > 98), 'BMI'] = np.nan # Localizar os dados que sejam menores a 12 ou maiores a 98 dentro da col 'BMI' e preencher NaN
-        self.registrar("BMI fora de [12, 98] --> NaN", antes_bmi, int(self.dados['BMI'].isna().sum()))
+        self.registrar("BMI fora de [12, 98] --> NaN", antes_bmi, f"{int(self.dados['BMI'].isna().sum())} NaN")
 
         # Age fora de [1, 13] (99) -> np.nan
-        antes_age = int(self.dados['Age'].isna().sum()) # Quantidade de NaN antes da conversao
+        antes_age = f"{int(self.dados['Age'].isna().sum())} NaN" # Quantidade de NaN antes da conversao
         self.dados.loc[~self.dados['Age'].isin(range(1,14)), 'Age'] = np.nan # Localizar os dados que nao (~) estejam entre 1-14 dentro da col 'Age' e preencher NaN
-        self.registrar("Age fora de [1, 13] --> NaN", antes_age, int(self.dados['Age'].isna().sum()))
+        self.registrar("Age fora de [1, 13] --> NaN", antes_age, f"{int(self.dados['Age'].isna().sum())} NaN")
 
         # HighBP fora de [0, 1] (9) -> np.nan
-        antes_hbp = int(self.dados['HighBP'].isna().sum())
+        antes_hbp = f"{int(self.dados['HighBP'].isna().sum())} NaN"
         self.dados.loc[~self.dados['HighBP'].isin([0,1]), 'HighBP'] = np.nan
-        self.registrar("HighBP fora de [0, 1] --> NaN", antes_hbp, int(self.dados['HighBP'].isna().sum()))
+        self.registrar("HighBP fora de [0, 1] --> NaN", antes_hbp, f"{int(self.dados['HighBP'].isna().sum())} NaN")
 
         return self
 
     ## DECISAO SOBRE id_registro_didatico
     ### Será eliminado já que "é artificial e não identifica uma pessoa real" pode atrapalhar a predição
     def remover_coluna(self):
-        antes = self.dados.shape[1] # Quantidade de colunas
+        antes = f"{self.dados.shape[1]} col" # Quantidade de colunas
         if 'id_registro_didatico' in self.dados.columns:
             self.dados = self.dados.drop(columns=['id_registro_didatico'])
-        self.registrar("Remoção de coluna 'id_registro_didatico'", antes, self.dados.shape[1])
+        self.registrar("Remoção de coluna 'id_registro_didatico'", antes, f"{self.dados.shape[1]} col")
         
         return self
 
@@ -245,17 +248,17 @@ class TratadorDados(Limpeza):
 
                 if isinstance(validos, tuple): # se o valor "validos" for uma tupla (no caso de BMI)
                     min_val, max_val = validos
-                    invalidos = int(((col_sem_nan < min_val) | (col_sem_nan > max_val)).sum()) # e necessario indicar int()?
+                    invalidos = int(((col_sem_nan < min_val) | (col_sem_nan > max_val)).sum()) # é necessario indicar int()?
                 else:
-                    invalidos = int((~col_sem_nan.isin(validos)).sum()) # e necessario indicar int()?
+                    invalidos = int((~col_sem_nan.isin(validos)).sum()) # é necessario indicar int()?
 
                 if invalidos > 0:
                     erros_totais += invalidos
-                    print(f"A coluna {col} tem {invalidos} dados invalidos")
-                    self.registrar(f"Validação falhou em {col}", invalidos, 0)
+                    print(f"A coluna {col} tem {invalidos} dados inválidos")
+                    self.registrar(f"Validação falhou em {col}", f"{invalidos} inválidos", "0 inválidos")
 
         if erros_totais == 0:
-            self.registrar(f"Validação de categorias", 0, 0)
+            self.registrar(f"Validação de categorias", "0 inválidos", "0 inválidos")
 
         return self
 
@@ -267,16 +270,13 @@ class TratadorDados(Limpeza):
         self.registrar("Coluna derivada TotalDiasSaudeRuim", antes_cols, df_out.shape[1])
         return df_out
 
-    ## PADRONIZAR TIPOS PARA INT64 (executar post-split depois de imputar NaN)
-    def padronizar_int64(self, df):
+    ## TROCAR TIPOS PARA INT64 (executar post-split depois de imputar NaN)
+    def trocar_int64(self, df, nome_df="df"):
         df_out = df.copy()
         antes_tipos = f"float: {(df_out.dtypes == 'float64').sum()}, int: {(df_out.dtypes == 'int64').sum()}"
         for col in df_out.columns:
             try:
-                if col == 'BMI':
-                    df_out[col] = df_out[col].astype("float64")
-                else:
-                    df_out[col] = df_out[col].astype("int64")
+                df_out[col] = df_out[col].astype("int64")
             except Exception as e:
                 self.registrar(
                     f"Falha de conversão de tipo em '{col}': {e}", # mostrar erro (excepcao)
@@ -285,7 +285,7 @@ class TratadorDados(Limpeza):
                     )
                 
         self.registrar(
-            f"Padronização de tipos", 
+            f"Padronização de tipos ({nome_df})", 
             antes_tipos,
             f"float: {(df_out.dtypes == 'float64').sum()}, int: {(df_out.dtypes == 'int64').sum()}"
             )
@@ -293,28 +293,155 @@ class TratadorDados(Limpeza):
         return df_out
 
 
+##########################################################################
+# DIVISÃO TREINO-TESTE
+##########################################################################
 
+class TreinoTeste:
+
+    def __init__(self, tratador, alvo='HeartDiseaseorAttack', test_size=0.2, random_state=42):
+        self.tratador = tratador
+        self.alvo = alvo
+        self.test_size = test_size
+        self.random_state = random_state
+        self.robust = RobustScaler() # Usado para BMI por conter outliers
+        self.scaler = StandardScaler() # Usado para colunas não binarias
+
+    # DIVIDIR DF EM TREINO E TESTE
+    def split_df(self, df_pre_split):
+        X = df_pre_split.drop(columns=[self.alvo])
+        y = df_pre_split[self.alvo]
+
+        # SPLIT 80/20 ESTRATIFICADO
+        return train_test_split(X, y, test_size=self.test_size, random_state=self.random_state, stratify=y)
+
+    # IMPUTAR NaN (SEGUNDO OS DADOS DE X_train)
+    def imputar_nulos(self, X_train, X_test):
+        """
+        Imputa MEDIANA nas colunas numericas.
+        Imputa MODA nas colunas categóricas.
+        """
+
+        X_train = X_train.copy()
+        X_test = X_test.copy()
+
+        len_antes = f"pre-split: {(X_train.isna().sum().sum())+(X_test.isna().sum().sum())}"
+
+        numericas = ['BMI', 'MentHlth', 'PhysHlth']
+
+        # Loop para extraer o valor para imputar e substituir os NaN
+        for col in X_train.columns:
+            # Obter valor (mediana ou moda)
+            if col in numericas:
+                valor = X_train[col].median() # Todas as medianas sao do tipo 'int'
+            else:
+                valor = X_train[col].mode()[0] # 0 porque pode conter mais de um elemento
+
+            # Imputar valor obtido a cada coluna de X_train e X_test
+            X_train[col] = X_train[col].fillna(valor)
+            X_test[col] = X_test[col].fillna(valor)
+
+        # Registrar
+        self.tratador.registrar(
+            "N° de NaN",
+            len_antes,
+            f"X_train: {X_train.isna().sum().sum()}, X_test: {X_test.isna().sum().sum()}"
+        )
+        
+        return X_train, X_test
+
+
+    # ESCALAR/PADRONIZAR
+    def escalar(self, X_train, X_test):
+        ## Renomear df X
+        X_train_scaled = X_train.copy()
+        X_test_scaled = X_test.copy()
+
+        # Colunas nao binarias sem BMI
+        col_transform = []
+        for col in X_train_scaled.drop(columns='BMI').columns:
+            if X_train_scaled[col].nunique() != 2:
+                col_transform.append(col)
+
+        ## Aplicar RobustScaler
+        X_train_scaled[['BMI']] = self.robust.fit_transform(X_train_scaled[['BMI']]) # Guardar valores de X_train e transformar
+        X_test_scaled[['BMI']] = self.robust.transform(X_test_scaled[['BMI']]) # Transformar segundo os valores de X_train
+
+        ## Aplicar StandardScaler
+        X_train_scaled[col_transform] = self.scaler.fit_transform(X_train_scaled[col_transform])
+        X_test_scaled[col_transform] = self.scaler.transform(X_test_scaled[col_transform])
+
+        # Registrar
+
+
+        return X_train_scaled, X_test_scaled
+
+
+    def executar(self, df):
+        # DIVIDIR
+        X_train, X_test, y_train, y_test = self.split_df(df)
+
+        ## LINHAS DE CADA CONJUNTO (X, y)
+        print("\nVerificação das linhas de cada conjunto (X, y)".upper())
+        print(f"X_train e y_train: {X_train.shape[0]} linhas")
+        print(f"X_test e y_test: {X_test.shape[0]} linhas")
+
+        ## ESTRATIFICACAO
+        print(f"\nProporção de classes em train:\n{(y_train.value_counts(normalize=True)*100).round(2).astype(str) + ' %'}")
+        print(f"\nProporção de classes em test:\n{(y_test.value_counts(normalize=True)*100).round(2).astype(str) + ' %'}")
+
+        # IMPUTAR NULOS
+        X_train, X_test = self.imputar_nulos(X_train, X_test)
+
+        # TROCAR PARA INT
+        X_train = self.tratador.trocar_int64(X_train, "X_train")
+        X_test = self.tratador.trocar_int64(X_test, "X_test")
+
+        # ESCALAR/PADRONIZAR
+        X_train_scaled, X_test_scaled = self.escalar(X_train, X_test)
+
+        return X_train, X_test, X_train_scaled, X_test_scaled, y_train, y_test
 
 
 #############################################################
-# Carregar dataset como df
+# CaARREGAR DATASET COMO DF
 df_original = ler_dataset(dataset)
 
-# Inspecao inicial
+# INSPEÇÃO INICIAL
 inspecao_inicial(df_original)
 graficos_eda(df_original)
 
-# Limpeza e tratamento
-tratador_dados = TratadorDados(df_original)
+# LIMPEZA E TRATAMENTO
+tratador = TratadorDados(df_original)
+
+# APLICAR TODOS OS METODOS DE LIMPEZA PRE-SPLIT
 (
-    tratador_dados # Aplicar todos os metodos de limpeza pre split
+    tratador #
     .remover_duplicados() 
     .conversao_fora_dominio_para_nan()
     .remover_coluna()
     .validar_dados()
 )
 
-df_pre_split = tratador_dados.dados # Guardar apenas o df (self.dados da classe TratadorDados)
+# EXTRAER self.dados DA CLASSE TratadorDados / GUARDAR EM df_pre_split
+df_pre_split = tratador.dados 
 
-print(tratador_dados.relatorio()) # Funcao herdada da classe Limpeza
+# DIVISÃO TREINO/TESTE
+treino_teste = TreinoTeste(tratador)
+X_train, X_test, X_train_scaled, X_test_scaled, y_train, y_test = treino_teste.executar(df_pre_split)
+
+print(tratador.relatorio()) # Funcao herdada da classe Limpeza
 #############################################################
+
+
+
+
+
+# Reconstruir df_train e df_test
+
+# Aplicar transformacoes pendentes (coluna derivada e padronizar int64)
+
+# Check final (nulos, duplicados e tipos)
+
+# Exportar df como dataset (.csv) limpos
+
