@@ -1,69 +1,157 @@
-# projeto-avaliativo-m1-saudecardiovascular
-Pipeline em Python (POO) para leitura, inspeção, limpeza, validação e divisão (treino/teste) de dados de saúde cardiovascular, e documentação de decisões.
+# PROJETO AVALIATIVO M1 SAUDE CARDIOVASCULAR 
 
-# Dataset
-Dataset_indicadores_cardiovasculares.csv
-Pesquisa telefônica BRFSS 2015, Estados Unidos.
-O dataframe contem 254880 filas e 23 colunas.
+* Nome do projeto no GitHub: `projeto-avaliativo-m1-saude-cardiovascular`
+* Link ao repo no github: 
+* Descrição: Pipeline em Python (POO) para leitura, inspeção, limpeza, validação, divisão treino/teste sobre dados da saúde cardiovascular de pacientes. Documentação de decisões.
 
 
-# 1. INSPEÇÃO
+# 1. OBJETIVO DO PROJETO
 
-## 1.1 NULOS
-### Quantidade de nulos por coluna (>0)
-BMI         5025
-MentHlth     804
-PhysHlth    2209
-### Valores nas colunas com nulos
-           BMI  MentHlth  PhysHlth
-nunique  126.0      31.0      31.0
-min       -5.0       0.0       0.0
-max      160.0      30.0      30.0
-### Decisões sobre os nulos
-Deixar eles como NaN para depois imputa-los no split.
-Valores BMI costumam estar entre 12 e 92. Mudar valores fora desse rango para NaN antes do split.
-Fonte para determinar os valores min-max do BMI (12-98): https://www.kaggle.com/datasets/alexteboul/heart-disease-health-indicators-dataset (coluna BMI)
+* Identificar a variável `HeartDiseaseorAttack` como alvo (valor 0 = ausência de risco de doença cardíaca, valor 1 = relato de doença coronariana ou infarto).
+* Construir um pipeline reprodutível com POO para inspeção, limpeza, divisão treino/teste e exportação dos datasets preparados para futuros modelos preditivos.
 
+# 2. DATASET
 
-## 1.2 DUPLICADOS
-O df contem 1200 dados repetidos. É preciso eliminar os duplicados (conservar só um desses registros).
-### Decisões sobre os dupicados
-Eliminar os registros exatamente iguais (= 1200 registros) com drop_duplicates(keep='first') antes do split.
+* Dataset_indicadores_cardiovasculares.csv
+* O dataframe contém 254880 linhas e 23 colunas.
+* Pesquisa telefônica BRFSS 2015, Estados Unidos.
+    A variável alvo do projeto é `HeartDiseaseorAttack`: 
+        0 = ausência de histórico relatado e 1 = histórico autorrelatado de doença coronariana ou infarto.
+    Ela deve ser identificada e preservada nas saídas, embora este projeto trate apenas da preparação dos dados e não exija modelo. Não representa parada cardíaca nem ocorrência futura; não deve ser usada para diagnóstico ou decisões clínicas.
+    * Fonte original: https://www.cdc.gov/brfss/annual_data/annual_2015.html
+    * Fonte do recorte: https://www.kaggle.com/datasets/alexteboul/heart-disease-health-indicators-dataset
+    * Cópia original: https://github.com/doguilmak/Heart-Diseaseor-Attack-Classification
 
-## 1.3 GRÁFICOS INICIAIS e DECISÕES
-Criação de tres gráficos:
+## 2.1 COLUNAS E DESCRIÇÃO
 
-* Barras para Heart Disease or Attack (Variável Alvo)
-    Valores dentro do domínio indicado pelas anotações (0 e 1), porem quantidade de 0 é extremamente maior do que 1. 
-    ### Decisão
-    Ter isso em conta ao fazer o split treino/teste para manter a proporção.
-
-* Boxplot para BMI
-    Tem muitos outliers que serão transformados a NaN para não perder os valores das outras colunas.
-    Valores min e max dos bigodes: 14 e 41.
-    ### Decisão
-    Optou-se por manter os dados clinicamente plausíveis (12-98), porém alguns deles sejam outliers.
-
-* Barras para Age
-    Segundo as anotações, a coluna Age tem valores de 1 a 13 (faixas etarias). 
-    Como o df tem valores de 1 a 13 mais um valor 99 (14 colunas).
-    ### Decisão
-    99 é utilizado como Não resposta, ou seja, será tratado como NaN.
-
-## 1.4 OUTROS VALORES ERRADOS
-
-### HighBP
-0.0    145139
-1.0    109089
-9.0       652
-* So pode conter valor 0 e 1. Valor 9 será trocado por NaN.
-
-## 1.5 Tipos de dados
-Todos os dados float, deveriam ser int. Serão modificados no split.
+`HeartDiseaseorAttack` : Histórico de doença coronariana ou infarto: 0 = não; 1 = sim.
+`HighBP / HighChol`: Relato de pressão alta / colesterol alto: 0 = não; 1 = sim.
+`CholCheck`: Verificação de colesterol nos últimos 5 anos: 0 = não; 1 = sim.
+`BMI`: Índice de massa corporal informado no conjunto; valor numérico, não diagnóstico.
+`Smoker / Stroke`: Relato de ter fumado ao menos 100 cigarros na vida / histórico de AVC: 0 = não; 1 = sim.
+`Diabetes`: 0 = não; 1 = pré-diabetes; 2 = diabetes.
+`PhysActivity / Fruits / Veggies`: Atividade física recente / consumo diário de frutas / consumo diário de vegetais: 0 = não; 1 = sim.
+`HvyAlcoholConsump`: Indicador de consumo elevado de álcool, conforme definição do levantamento: 0 = não; 1 = sim.
+`AnyHealthcare / NoDocbcCost`: Possui cobertura de saúde / não procurou médico por custo: 0 = não; 1 = sim.
+`GenHlth`: Saúde geral autorreferida, categoria de 1 a 5; 1 indica excelente e 5, ruim.
+`MentHlth / PhysHlth`: Número de dias com saúde mental / física não boa nos últimos 30 dias: 0 a 30.
+`DiffWalk`: Dificuldade séria de caminhar ou subir escadas: 0 = não; 1 = sim.
+`Sex`: Categoria codificada do levantamento: 0 = feminino; 1 = masculino; não descreve toda a diversidade de gênero.
+`Age`: Faixa etária codificada de 1 a 13; não é idade em anos.
+`Education / Income`: Escolaridade em categorias de 1 a 6 / renda domiciliar em categorias de 1 a 8; não são anos de estudo nem valores monetários diretos.
+`id_registro_didatico`: Identificador artificial do registro, acrescentado exclusivamente para a atividade; não identifica uma pessoa real.
 
 
-# BRANCHES
+# 3. ESTRUTURA DE PASTAS
+
+projeto-avaliativo-m1-pipeline-limpeza/
+├── dados/
+│   ├── brutos/
+│       └── Dataset_indicadores_cardiovasculares.csv
+│   └── processados/
+│       ├── treino_limpo.csv
+│       └── teste_limpo.csv
+├── docs/
+│   └── decisoes_limpeza.md
+├── logs/
+│   └── pipeline.log
+├── pipeline_limpeza/
+│   ├── leitura.py
+│   ├── limpeza.py
+│   ├── pipeline.py
+│   └── treino_teste.py
+├── saidas/
+│   └── graficos
+│       └── graficos_eda.png
+├── .gitignore
+├── requirements.txt
+├── main.py
+└── README.md
+
+
+# 4. TECNOLOGIAS UTILIZADAS
+
+* **Python**
+* **Pandas** & **NumPy** —> manipulação, limpeza e validação tabular dos dados.
+* **Scikit-learn** —> divisão estratificada treino/teste e padronização (`StandardScaler`, `RobustScaler`).
+* **Matplotlib** & **Seaborn** —> visualização e análise exploratória inicial (EDA)
+* **Logging** —> registro da execução da pipeline (`logs/pipeline.log`)
+
+
+# 5. INSTRUÇÕES DE INSTALAÇÃO E EXECUÇÃO
+
+1. Clonar o repositório e abrir a pasta do projeto no VS Code
+        `git clone https://github.com/lean-gimenez/projeto-avaliativo-m1-saude-cardiovascular.git`
+2. (Opcional) Criar e ativar ambiente virtual
+        No terminal: `python -m venv .venv` e `.venv\Scripts\activate`
+3. Instalar dependências
+        No terminal: `pip install -r requirements.txt`
+4. Executar `python main.py`
+
+
+# 6. DECISÕES DE LIMPEZA
+
+As decisões de limpeza estão documentadas em `docs/decisoes_limpeza.md`.
+
+
+# 7. RESULTADOS ESPERADOS
+
+## 7.1 SAÍDAS
+
+* Datasets processados
+    - `treino_limpo.csv`: 80% da base limpa
+    - `teste_limpo.csv`: 20% da base limpa
+* Gráficos explorarórios (`saidas/graficos/`)
+    - `graficos_eda.png`: 
+        - distribuição da variável-alvo (HeartDiseaseorAttack)
+        - boxplot de BMI
+        - distribuição por faixa etária (Age).
+* Log de execução (`logs/pipeline.log`)
+    14-12-2026 11:32:54 | INFO | Dataset carregado: 254880 linhas e 23 colunas.
+    14-12-2026 11:32:57 | INFO | Inspeção inicial e gráficos EDA concluídos.
+    14-12-2026 11:32:57 | INFO | Limpeza pré-split concluída. Novo shape: (253680, 22).
+    14-12-2026 11:32:58 | INFO | Split 80/20 concluído: treino=202944, teste=50736.
+    14-12-2026 11:33:00 | INFO | Arquivos treino_limpo.csv e teste_limpo.csv salvos em dados/processados/.
+    14-12-2026 11:33:00 | INFO | Pipeline finalizada com sucesso.
+
+
+# 8. BRANCHES
+
 * main
 * * develop
 * * * leitura-inspecao-de-dados
 * * * analise-exploratoria-graficos
+* * * limpeza-tratamento-de-dados
+* * * validacao-padronizacao-transformacao
+* * * treino-teste
+* * * estruturacao-pipeline-e-documentacao
+
+
+# 9. RECONSTRUÇÃO DOS DF TREINO E TESTE
+
+Para a reconstrução, utilizei os df não escalados.
+    `df_train = X_train + y_train`
+    `df_test = X_test + y_test`
+
+
+# 10. LIMITAÇÕES E MELHORIAS FUTURAS
+
+
+
+
+---
+
+# 11. USO DE IA
+
+Utilizei IA para esses contextos:
+
+* Quando não entendia algum erro.
+* Quando ficava perdido com as melhores práticas (forma de documentar, nomear variáveis e classes, modularizar).
+* Conhecer o seguinte código para mostrar as labels nas colunas do gráfico de barras:
+    `for container in ax[0].containers:`
+        `ax[0].bar_label(container, fmt='%d', padding=3, label_type='center', color='white')`
+* Traduzir para o português palavras específicas ou ver a ortografia (eu sou argentino).
+
+
+# 12. VÍDEO
+link
